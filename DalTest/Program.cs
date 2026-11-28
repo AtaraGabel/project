@@ -1,13 +1,11 @@
 ﻿using DalApi;
-using DalFacade.Do;
 using DO;
 
 namespace DalTest;
 
 internal class Program
 {
-    private static readonly IDal s_dal;
-
+    private static readonly IDal s_dal = new Dal.DalList();
     private static void Main(string[] args)
     {
         try
@@ -18,16 +16,17 @@ internal class Program
             do
             {
                 choice = PrintMainMenu();
+
                 switch (choice)
                 {
                     case 1:
-                        CustomerMenu();
+                        EntityMenu("Customer", s_dal.Customer, AskCustomer);
                         break;
                     case 2:
-                        ProductMenu();
+                        EntityMenu("Product", s_dal.Product, AskProduct);
                         break;
                     case 3:
-                        SaleMenu();
+                        EntityMenu("Sale", s_dal.Sale, AskSale);
                         break;
                     case 0:
                         Console.WriteLine("יציאה מהתוכנית.");
@@ -36,6 +35,7 @@ internal class Program
                         Console.WriteLine("בחירה לא תקינה.");
                         break;
                 }
+
             } while (choice != 0);
         }
         catch (Exception ex)
@@ -69,60 +69,38 @@ internal class Program
         int.TryParse(Console.ReadLine(), out int choice);
         return choice;
     }
-
-    private static void CustomerMenu()
+    private static void EntityMenu<T>(
+            string item,
+            ICrud<T> crud,
+            Func<int, T> askItem)
     {
         int choice;
         do
         {
-            choice = PrintSubMenu("Customer");
-            switch (choice)
-            {
-                case 1: AddCustomer(); break;
-                case 2: Read<Customer>(s_dal.Customer); break;
-                case 3: ReadAll<Customer>(s_dal.Customer); break;
-                case 4: UpdateCustomer(); break;
-                case 5: Delete<Customer>(s_dal.Customer); break;
-                case 0: break;
-                default: Console.WriteLine("בחירה לא תקינה."); break;
-            }
-        } while (choice != 0);
-    }
+            choice = PrintSubMenu(item);
 
-    private static void ProductMenu()
-    {
-        int choice;
-        do
-        {
-            choice = PrintSubMenu("Product");
             switch (choice)
             {
-                case 1: AddProduct(); break;
-                case 2: Read<Product>(s_dal.Product); break;
-                case 3: ReadAll<Product>(s_dal.Product); break;
-                case 4: UpdateProduct(); break;
-                case 5: Delete<Product>(s_dal.Product); break;
-                case 0: break;
-                default: Console.WriteLine("בחירה לא תקינה."); break;
-            }
-        } while (choice != 0);
-    }
-
-    private static void SaleMenu()
-    {
-        int choice;
-        do
-        {
-            choice = PrintSubMenu("Sale");
-            switch (choice)
-            {
-                case 1: AddSale(); break;
-                case 2: Read<Sale>(s_dal.Sale); break;
-                case 3: ReadAll<Sale>(s_dal.Sale); break;
-                case 4: UpdateSale(); break;
-                case 5: Delete<Sale>(s_dal.Sale); break;
-                case 0: break;
-                default: Console.WriteLine("בחירה לא תקינה."); break;
+                case 1:
+                    Create(crud, askItem);
+                    break;
+                case 2:
+                    Read(crud);
+                    break;
+                case 3:
+                    ReadAll(crud);
+                    break;
+                case 4:
+                    Update(crud, askItem);
+                    break;
+                case 5:
+                    Delete(crud);
+                    break;
+                case 0:
+                    break;
+                default:
+                    Console.WriteLine("בחירה לא תקינה.");
+                    break;
             }
         } while (choice != 0);
     }
@@ -145,8 +123,8 @@ internal class Program
 
         return new Customer
         {
-            CustomerId = id,
-            CustomerName = name,
+            Id = id,
+            Name = name,
             Address = address,
             Phone = phone
         };
@@ -154,149 +132,78 @@ internal class Program
 
     private static Product AskProduct(int id = 0)
     {
+        if (id == 0)
+        {
+            Console.Write("מזהה מוצר: ");
+            int.TryParse(Console.ReadLine(), out id);
+        }
+
         Console.Write("שם מוצר: ");
         string name = Console.ReadLine() ?? string.Empty;
 
-        Console.Write("קטגוריה: ");
-        string category = Console.ReadLine() ?? string.Empty;
+        Console.WriteLine("קטגוריות אפשריות:");
+        foreach (ProductCategory category in Enum.GetValues<ProductCategory>())
+        {
+            Console.WriteLine($"{(int)category}. {category}");
+        }
+
+        Console.Write("בחרי קטגוריה: ");
+        int.TryParse(Console.ReadLine(), out int categoryChoice);
+        ProductCategory selectedCategory = (ProductCategory)categoryChoice;
 
         Console.Write("מחיר: ");
         double.TryParse(Console.ReadLine(), out double price);
 
-        Console.Write("כמות: ");
-        int.TryParse(Console.ReadLine(), out int count);
+        Console.Write("כמות במלאי: ");
+        int.TryParse(Console.ReadLine(), out int quantity);
 
         return new Product
         {
-            ProductId = id,
-            ProductName = name,
-            Category = category,
+            Id = id,
+            Name = name,
+            Category = selectedCategory,
             Price = price,
-            count = count
+            QuantityInStock = quantity
         };
     }
 
     private static Sale AskSale(int id = 0)
     {
+        if (id == 0)
+        {
+            Console.Write("מזהה מבצע: ");
+            int.TryParse(Console.ReadLine(), out id);
+        }
+
         Console.Write("מזהה מוצר: ");
         int.TryParse(Console.ReadLine(), out int productId);
 
         Console.Write("כמות מינימלית למבצע: ");
-        int.TryParse(Console.ReadLine(), out int countMinSale);
+        int.TryParse(Console.ReadLine(), out int requiredQuantity);
 
         Console.Write("מחיר כולל: ");
-        int.TryParse(Console.ReadLine(), out int countAllPrice);
+        double.TryParse(Console.ReadLine(), out double totalPrice);
 
-        Console.Write("האם לכלל הלקוחות (true/false): ");
-        bool.TryParse(Console.ReadLine(), out bool every);
+        Console.Write("האם המבצע מיועד רק לחברי מועדון? (true/false): ");
+        bool.TryParse(Console.ReadLine(), out bool isClubOnly);
 
         Console.Write("תאריך התחלה: ");
-        DateTime.TryParse(Console.ReadLine(), out DateTime start);
+        DateTime.TryParse(Console.ReadLine(), out DateTime startDate);
 
         Console.Write("תאריך סיום: ");
-        DateTime.TryParse(Console.ReadLine(), out DateTime end);
+        DateTime.TryParse(Console.ReadLine(), out DateTime endDate);
 
         return new Sale
         {
-            SaleId = id,
+            Id = id,
             ProductId = productId,
-            CountMinSale = countMinSale,
-            CountAllPrice = countAllPrice,
-            Every = every,
-            dateStart = start,
-            dateEnd = end
+            RequiredQuantity = requiredQuantity,
+            TotalPrice = totalPrice,
+            IsClubOnly = isClubOnly,
+            StartDate = startDate,
+            EndDate = endDate
         };
     }
-
-    private static void AddCustomer()
-    {
-        try
-        {
-            Customer c = AskCustomer();
-            int id = s_dal.Customer.Create(c);
-            Console.WriteLine($"נוסף לקוח: {id}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-
-    private static void AddProduct()
-    {
-        try
-        {
-            Product p = AskProduct();
-            int id = s_dal.Product.Create(p);
-            Console.WriteLine($"נוסף מוצר: {id}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-
-    private static void AddSale()
-    {
-        try
-        {
-            Sale s = AskSale();
-            int id = s_dal.Sale.Create(s);
-            Console.WriteLine($"נוסף מבצע: {id}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-    private static void UpdateCustomer()
-    {
-        try
-        {
-            Console.Write("מזהה לקוח לעדכון: ");
-            int.TryParse(Console.ReadLine(), out int id);
-            Customer c = AskCustomer(id);
-            s_dal.Customer.Update(c);
-            Console.WriteLine("הלקוח עודכן.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-
-    private static void UpdateProduct()
-    {
-        try
-        {
-            Console.Write("מזהה מוצר לעדכון: ");
-            int.TryParse(Console.ReadLine(), out int id);
-            Product p = AskProduct(id);
-            s_dal.Product.Update(p);
-            Console.WriteLine("המוצר עודכן.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-
-    private static void UpdateSale()
-    {
-        try
-        {
-            Console.Write("מזהה מבצע לעדכון: ");
-            int.TryParse(Console.ReadLine(), out int id);
-            Sale s = AskSale(id);
-            s_dal.Sale.Update(s);
-            Console.WriteLine("המבצע עודכן.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-    }
-
     private static void Read<T>(ICrud<T> crud)
     {
         try
@@ -311,7 +218,37 @@ internal class Program
             Console.WriteLine(ex.Message);
         }
     }
+    private static void Create<T>(ICrud<T> crud, Func<int, T> askItem)
+    {
+        try
+        {
+            T item = askItem(0);
+            int id = crud.Create(item);
+            Console.WriteLine($"הפריט נוסף בהצלחה. מזהה: {id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"שגיאה: {ex.Message}");
+        }
+    }
 
+    private static void Update<T>(ICrud<T> crud, Func<int, T> askItem)
+    {
+        try
+        {
+            Console.Write("הכניסי מזהה לעדכון: ");
+            int.TryParse(Console.ReadLine(), out int id);
+
+            T item = askItem(id);
+            crud.Update(item);
+
+            Console.WriteLine("הפריט עודכן בהצלחה.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"שגיאה: {ex.Message}");
+        }
+    }
     private static void ReadAll<T>(ICrud<T> crud)
     {
         try
