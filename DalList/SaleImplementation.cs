@@ -21,28 +21,33 @@ internal class SaleImplementation : ISale
         return DataSource.Sales.FirstOrDefault(s => s?.Id == id);
     }
 
-    public List<Sale> ReadAll()
+    public List<Sale> ReadAll(Func<Sale, bool>? filter = null)
     {
-        return DataSource.Sales.OfType<Sale>().ToList();
+        var sales = DataSource.Sales.OfType<Sale>();
+
+        if (filter != null)
+            sales = sales.Where(s => filter(s));
+
+        return sales.ToList();
     }
 
     public void Update(Sale item)
     {
-        int index = DataSource.Sales.FindIndex(s => s?.Id == item.Id);
-
-        if (index == -1)
+        if (!DataSource.Sales.Any(s => s?.Id == item.Id))
             throw new InvalidOperationException("Sale does not exist.");
 
-        DataSource.Sales[index] = item;
+        DataSource.Sales = DataSource.Sales
+            .Select(s => s?.Id == item.Id ? item : s)
+            .ToList();
     }
 
     public void Delete(int id)
     {
-        int index = DataSource.Sales.FindIndex(s => s?.Id == id);
-
-        if (index == -1)
+        if (!DataSource.Sales.Any(s => s?.Id == id))
             throw new InvalidOperationException("Sale does not exist.");
 
-        DataSource.Sales.RemoveAt(index);
+        DataSource.Sales = DataSource.Sales
+            .Where(s => s?.Id != id)
+            .ToList();
     }
 }

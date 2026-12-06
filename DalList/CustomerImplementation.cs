@@ -19,28 +19,33 @@ internal class CustomerImplementation : ICustomer
         return DataSource.Customers.FirstOrDefault(c => c?.Id == id);
     }
 
-    public List<Customer> ReadAll()
+    public List<Customer> ReadAll(Func<Customer, bool>? filter = null)
     {
-        return DataSource.Customers.OfType<Customer>().ToList();
+        var customers = DataSource.Customers.OfType<Customer>();
+
+        if (filter != null)
+            customers = customers.Where(c => filter(c));
+
+        return customers.ToList();
     }
 
     public void Update(Customer item)
     {
-        int index = DataSource.Customers.FindIndex(c => c?.Id == item.Id);
-
-        if (index == -1)
+        if (!DataSource.Customers.Any(c => c?.Id == item.Id))
             throw new InvalidOperationException("Customer does not exist.");
 
-        DataSource.Customers[index] = item;
+        DataSource.Customers = DataSource.Customers
+            .Select(c => c?.Id == item.Id ? item : c)
+            .ToList();
     }
 
     public void Delete(int id)
     {
-        int index = DataSource.Customers.FindIndex(c => c?.Id == id);
-
-        if (index == -1)
+        if (!DataSource.Customers.Any(c => c?.Id == id))
             throw new InvalidOperationException("Customer does not exist.");
 
-        DataSource.Customers.RemoveAt(index);
+        DataSource.Customers = DataSource.Customers
+            .Where(c => c?.Id != id)
+            .ToList();
     }
 }

@@ -19,28 +19,33 @@ internal class ProductImplementation : IProduct
         return DataSource.Products.FirstOrDefault(p => p?.Id == id);
     }
 
-    public List<Product> ReadAll()
+    public List<Product> ReadAll(Func<Product, bool>? filter = null)
     {
-        return DataSource.Products.OfType<Product>().ToList();
+        var products = DataSource.Products.OfType<Product>();
+
+        if (filter != null)
+            products = products.Where(p => filter(p));
+
+        return products.ToList();
     }
 
     public void Update(Product item)
     {
-        int index = DataSource.Products.FindIndex(p => p?.Id == item.Id);
-
-        if (index == -1)
+        if (!DataSource.Products.Any(p => p?.Id == item.Id))
             throw new InvalidOperationException("Product does not exist.");
 
-        DataSource.Products[index] = item;
+        DataSource.Products = DataSource.Products
+            .Select(p => p?.Id == item.Id ? item : p)
+            .ToList();
     }
 
     public void Delete(int id)
     {
-        int index = DataSource.Products.FindIndex(p => p?.Id == id);
-
-        if (index == -1)
+        if (!DataSource.Products.Any(p => p?.Id == id))
             throw new InvalidOperationException("Product does not exist.");
 
-        DataSource.Products.RemoveAt(index);
+        DataSource.Products = DataSource.Products
+            .Where(p => p?.Id != id)
+            .ToList();
     }
 }

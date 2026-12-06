@@ -6,7 +6,7 @@ public interface ICrud<T>
 
     T? Read(int id);
 
-    List<T> ReadAll();
+    List<T?> ReadAll(Func<T, bool>? filter = null);
 
     void Update(T item);
 
