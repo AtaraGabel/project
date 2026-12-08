@@ -8,7 +8,7 @@ internal class CustomerImplementation : ICustomer
     public int Create(Customer item)
     {
         if (DataSource.Customers.Any(c => c?.Id == item.Id))
-            throw new InvalidOperationException("Customer already exists.");
+            throw new DalAlreadyExistsException("Customer already exists.");
 
         DataSource.Customers.Add(item);
         return item.Id;
@@ -17,6 +17,10 @@ internal class CustomerImplementation : ICustomer
     public Customer? Read(int id)
     {
         return DataSource.Customers.FirstOrDefault(c => c?.Id == id);
+    }
+    public Customer? Read(Func<Customer, bool> filter)
+    {
+        return DataSource.Customers.FirstOrDefault(filter);
     }
 
     public List<Customer> ReadAll(Func<Customer, bool>? filter = null)
@@ -32,7 +36,7 @@ internal class CustomerImplementation : ICustomer
     public void Update(Customer item)
     {
         if (!DataSource.Customers.Any(c => c?.Id == item.Id))
-            throw new InvalidOperationException("Customer does not exist.");
+            throw new DalDoesNotExistException("Customer does not exist.");
 
         DataSource.Customers = DataSource.Customers
             .Select(c => c?.Id == item.Id ? item : c)
@@ -42,7 +46,7 @@ internal class CustomerImplementation : ICustomer
     public void Delete(int id)
     {
         if (!DataSource.Customers.Any(c => c?.Id == id))
-            throw new InvalidOperationException("Customer does not exist.");
+            throw new DalDoesNotExistException("Customer does not exist.");
 
         DataSource.Customers = DataSource.Customers
             .Where(c => c?.Id != id)

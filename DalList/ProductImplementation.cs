@@ -8,7 +8,7 @@ internal class ProductImplementation : IProduct
     public int Create(Product item)
     {
         if (DataSource.Products.Any(p => p?.Id == item.Id))
-            throw new InvalidOperationException("Product already exists.");
+            throw new DalAlreadyExistsException("Product already exists.");
 
         DataSource.Products.Add(item);
         return item.Id;
@@ -18,6 +18,11 @@ internal class ProductImplementation : IProduct
     {
         return DataSource.Products.FirstOrDefault(p => p?.Id == id);
     }
+    public Product? Read(Func<Product, bool> filter)
+    {
+        return DataSource.Products.FirstOrDefault(filter);
+    }
+   
 
     public List<Product> ReadAll(Func<Product, bool>? filter = null)
     {
@@ -32,7 +37,7 @@ internal class ProductImplementation : IProduct
     public void Update(Product item)
     {
         if (!DataSource.Products.Any(p => p?.Id == item.Id))
-            throw new InvalidOperationException("Product does not exist.");
+            throw new DalDoesNotExistException("Product does not exist.");
 
         DataSource.Products = DataSource.Products
             .Select(p => p?.Id == item.Id ? item : p)
@@ -42,7 +47,7 @@ internal class ProductImplementation : IProduct
     public void Delete(int id)
     {
         if (!DataSource.Products.Any(p => p?.Id == id))
-            throw new InvalidOperationException("Product does not exist.");
+            throw new DalDoesNotExistException("Product does not exist.");
 
         DataSource.Products = DataSource.Products
             .Where(p => p?.Id != id)

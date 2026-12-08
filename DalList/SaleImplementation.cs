@@ -16,9 +16,13 @@ internal class SaleImplementation : ISale
         return id;
     }
 
+    public Sale? Read(Func<Sale, bool> filter)
+    {
+        return DataSource.Sales.FirstOrDefault(filter);
+    }
     public Sale? Read(int id)
     {
-        return DataSource.Sales.FirstOrDefault(s => s?.Id == id);
+        return DataSource.Sales.FirstOrDefault(c=>c?.Id==id);
     }
 
     public List<Sale> ReadAll(Func<Sale, bool>? filter = null)
@@ -34,7 +38,7 @@ internal class SaleImplementation : ISale
     public void Update(Sale item)
     {
         if (!DataSource.Sales.Any(s => s?.Id == item.Id))
-            throw new InvalidOperationException("Sale does not exist.");
+            throw new DalDoesNotExistException("Sale does not exist.");
 
         DataSource.Sales = DataSource.Sales
             .Select(s => s?.Id == item.Id ? item : s)
@@ -44,7 +48,7 @@ internal class SaleImplementation : ISale
     public void Delete(int id)
     {
         if (!DataSource.Sales.Any(s => s?.Id == id))
-            throw new InvalidOperationException("Sale does not exist.");
+            throw new DalDoesNotExistException("Sale does not exist.");
 
         DataSource.Sales = DataSource.Sales
             .Where(s => s?.Id != id)
