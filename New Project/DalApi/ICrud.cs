@@ -11,5 +11,5 @@ public interface ICrud<T>
     void Update(T item);
 
     void Delete(int id);
-    T? Read(Func<T, bool> filter); // stage 2
+    T? Read(Func<T, bool> filter);
 }
