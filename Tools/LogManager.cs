@@ -1,4 +1,7 @@
-﻿namespace Tools
+﻿using System;
+using System.IO;
+
+namespace Tools
 {
     public static class LogManager
     {
@@ -58,6 +61,34 @@
             string line = $"{now}\t{projectName}.{functionName}:\t{message}" + Environment.NewLine;
             File.AppendAllText(logFilePath, line);
         }
+
+
+
+        public static void CleanOldLogFolders()
+        {
+            string logPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                LogFolderName);
+
+            if (!Directory.Exists(logPath))
+                return;
+
+            string lastMonth = DateTime.Now
+                .AddMonths(-1)
+                .ToString("yyyy-MM");
+
+            foreach (string folder in Directory.GetDirectories(logPath))
+            {
+                string folderName = Path.GetFileName(folder);
+
+                if (string.Compare(folderName, lastMonth,
+                    StringComparison.Ordinal) < 0)
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
+        }
+
 
     }
 }

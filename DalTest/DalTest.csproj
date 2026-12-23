@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DalList\DalList.csproj" />
     <ProjectReference Include="..\New Project\DalFacade.csproj" />
+    <ProjectReference Include="..\Tools\Tools.csproj" />
   </ItemGroup>
 
 </Project>

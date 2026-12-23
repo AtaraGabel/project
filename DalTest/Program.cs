@@ -1,5 +1,7 @@
 ﻿using DalApi;
 using DO;
+using Tools;
+using System.Reflection;
 
 namespace DalTest;
 
@@ -41,6 +43,11 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine($"שגיאה: {ex.Message}");
+
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
 
     }
@@ -216,6 +223,11 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
     }
     private static void Create<T>(ICrud<T> crud, Func<int, T> askItem)
@@ -229,6 +241,11 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine($"שגיאה: {ex.Message}");
+
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
     }
 
@@ -247,6 +264,11 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine($"שגיאה: {ex.Message}");
+
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
     }
     private static void ReadAll<T>(ICrud<T> crud)
@@ -259,6 +281,10 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
     }
 
@@ -274,6 +300,11 @@ internal class Program
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+
+            LogManager.WriteToLog(
+                MethodBase.GetCurrentMethod()!.DeclaringType!.FullName!,
+                MethodBase.GetCurrentMethod()!.Name,
+                ex.Message);
         }
     }
 }
